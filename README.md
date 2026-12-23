@@ -128,13 +128,6 @@ This is a prototype, not ready for real deployment:
 - Plate recognition was tested on a few cases, without a measured accuracy.
 - The system handles one car at a time at each barrier.
 
-## Future work
-
-- API keys, HTTPS and password hashing
-- A detector trained on Algerian and Maghreb plates
-- ESP32 in place of the Arduino and serial bridge
-- Mobile application for users to see their access history
-- Containerized deployment for several cameras
 
 ## Team
 

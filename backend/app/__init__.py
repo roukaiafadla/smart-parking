@@ -16,7 +16,7 @@ def create_app():
 
     login_manager.init_app(app)
     login_manager.login_view = 'auth.login'
-    login_manager.login_message = 'Veuillez vous connecter.'
+    login_manager.login_message = 'Please sign in.'
     login_manager.login_message_category = 'error'
 
     from .routes.dashboard import dashboard_bp

@@ -1,15 +1,15 @@
 {% extends "base.html" %}
 
-{% block title %}{% if action == 'edit' %}Modifier client{% else %}Nouveau client{% endif %}{% endblock %}
-{% block page_title %}{% if action == 'edit' %}Modifier client{% else %}Nouveau client{% endif %}{% endblock %}
-{% block breadcrumb %}Clients → {% if action == 'edit' %}Modification{% else %}Création{% endif %}{% endblock %}
+{% block title %}{% if action == 'edit' %}Edit user{% else %}New user{% endif %}{% endblock %}
+{% block page_title %}{% if action == 'edit' %}Edit user{% else %}New user{% endif %}{% endblock %}
+{% block breadcrumb %}Users / {% if action == 'edit' %}Edit{% else %}Create{% endif %}{% endblock %}
 
 {% block content %}
-<div class="panel animate-in" style="max-width: 600px; margin: 0 auto;">
+<div class="panel" style="max-width: 600px; margin: 0 auto;">
     <div class="panel-header">
         <h2 class="panel-title">
-            {% if action == 'edit' %}Modifier — {{ user.prenom }} {{ user.nom }}
-            {% else %}Nouveau client{% endif %}
+            {% if action == 'edit' %}Edit {{ user.prenom }} {{ user.nom }}
+            {% else %}New user{% endif %}
         </h2>
     </div>
     <div style="padding: 24px;">
@@ -17,14 +17,14 @@
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
                 <div class="form-group">
-                    <label class="form-label">Nom</label>
+                    <label class="form-label">Last name</label>
                     <input type="text" name="nom" class="form-control"
-                           value="{{ data.get('nom', '') }}" placeholder="Nom de famille" required>
+                           value="{{ data.get('nom', '') }}" placeholder="Last name" required>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Prénom</label>
+                    <label class="form-label">First name</label>
                     <input type="text" name="prenom" class="form-control"
-                           value="{{ data.get('prenom', '') }}" placeholder="Prénom" required>
+                           value="{{ data.get('prenom', '') }}" placeholder="First name" required>
                 </div>
             </div>
 
@@ -35,50 +35,50 @@
             </div>
 
             <div class="form-group">
-                <label class="form-label">Numéro de téléphone</label>
+                <label class="form-label">Phone number</label>
                 <input type="text" name="num_telephone" class="form-control"
                        value="{{ data.get('num_telephone', '') }}" placeholder="0600000000" required>
             </div>
 
             <div class="form-group">
-                <label class="form-label">Tag RFID</label>
+                <label class="form-label">RFID tag</label>
                 <input type="text" name="id_tag" class="form-control"
-                       value="{{ data.get('id_tag', '') }}" placeholder="ex: 20 B7 5F 4D" required>
+                       value="{{ data.get('id_tag', '') }}" placeholder="e.g. 20 B7 5F 4D" required>
             </div>
 
             <div class="form-group">
                 <label class="form-label">
-                    Matricule du véhicule
+                    Vehicle plate
                     {% if action == 'edit' %}
                     <span style="font-size:0.7rem; color:var(--text-muted); font-family:var(--font-mono);">
-                        — véhicule principal
+                        (main vehicle)
                     </span>
                     {% endif %}
                 </label>
                 <input type="text" name="matricule" class="form-control"
                        value="{% if action == 'edit' and vehicule %}{{ vehicule.matricule }}{% else %}{{ data.get('matricule', '') }}{% endif %}"
-                       placeholder="ex: 123456789">
+                       placeholder="e.g. 123456789">
                 {% if action == 'edit' %}
                 <small style="color:var(--text-muted); font-size:0.72rem;">
-                    Pour ajouter d'autres véhicules, utilisez la page
-                    <a href="{{ url_for('vehicles.index') }}" style="color:var(--accent-blue);">Véhicules</a>.
+                    To add more vehicles, use the page
+                    <a href="{{ url_for('vehicles.index') }}" style="color:var(--accent-blue);">Vehicles</a>.
                 </small>
                 {% endif %}
             </div>
 
             <div class="form-group">
-                <label class="form-label">Statut</label>
+                <label class="form-label">Status</label>
                 <select name="etat" class="form-control">
-                    <option value="actif"   {% if data.get('etat', 'actif') == 'actif'   %}selected{% endif %}>Actif</option>
-                    <option value="inactif" {% if data.get('etat') == 'inactif' %}selected{% endif %}>Inactif</option>
+                    <option value="actif"   {% if data.get('etat', 'actif') == 'actif'   %}selected{% endif %}>Active</option>
+                    <option value="inactif" {% if data.get('etat') == 'inactif' %}selected{% endif %}>Inactive</option>
                 </select>
             </div>
 
             <div style="display: flex; gap: 10px; margin-top: 8px;">
                 <button type="submit" class="btn btn-primary">
-                    {% if action == 'edit' %}Enregistrer les modifications{% else %}Créer le client{% endif %}
+                    {% if action == 'edit' %}Save changes{% else %}Create user{% endif %}
                 </button>
-                <a href="{{ url_for('users.index') }}" class="btn btn-secondary">Annuler</a>
+                <a href="{{ url_for('users.index') }}" class="btn btn-secondary">Cancel</a>
             </div>
 
         </form>

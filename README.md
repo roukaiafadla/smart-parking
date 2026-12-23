@@ -1,121 +1,143 @@
-# 🅿️ Smart Parking System
+# Smart Parking
 
-An intelligent, RFID + AI-powered access control system for parking lots — built as a 2CS end-of-year project at **ESI-SBA**.
+Access control for a parking lot, combining RFID badges, license plate recognition and smoke detection. A car enters only if its badge is active and its plate matches a vehicle registered to the same user.
 
-The system replaces manual/unsecured parking access with a **double-verification entry** (RFID badge + automatic license plate recognition), **automated RFID exit control**, and **real-time fire/smoke detection** with automatic email alerts.
+2CS end-of-year project at ESI-SBA, built by a team of 4.
 
-![Full prototype setup](./screenshots/full-setup.jpg)
+![Full prototype](./screenshots/full-setup.jpg)
 
----
+## Features
 
-## ✨ Key Features
+- **Two-factor entry:** the RFID badge and the license plate must both match.
+- **RFID exit:** the exit barrier stays closed if the server does not answer.
+- **Smoke detection:** an MQ-2 sensor opens the exit barrier, sounds a buzzer and triggers an email alert to active users.
+- **Admin dashboard:** management of users, vehicles and RFID tags, live access log, alert history and manual barrier opening.
 
-- 🔐 **Double-verification entry** — RFID badge + license plate OCR must both match before the barrier opens
-- 🚗 **Automated exit** — RFID-only validation via Arduino, with a fail-safe barrier (stays closed if the server is unreachable)
-- 🔥 **Fire/smoke detection** — MQ-2 sensor triggers an emergency barrier opening + automatic email alert to every active client
-- 🖥️ **Admin dashboard** — full CRUD for clients, vehicles, and RFID tags, live access log with auto-refresh, fire alert history
-- 🌐 **Distributed architecture** — Raspberry Pi (entry) + Arduino (exit) + Flask/MongoDB server, communicating over WiFi (HTTP REST) and USB Serial
-
----
-
-## 🧠 How the AI pipeline works
-![YOLOv12 + EasyOCR detection example](./screenshots/ocr-detection-test.jpg)
-![OCR tested on diverse plate formats](./screenshots/ocr-formats-test.jpg)
-
-
-License plate recognition uses a **two-stage cascaded pipeline**, chosen specifically because separating detection from text-reading is more accurate than running OCR on the full image directly:
-
-1. **YOLOv12** (ONNX, confidence threshold 0.5) locates and crops the plate region
-2. **EasyOCR** reads the text from the cropped region (multilingual, CPU-only — no GPU needed)
-3. A custom **scoring heuristic** handles multi-line European plates, and **IoU-based deduplication** filters overlapping detections
-4. A **Singleton pattern** keeps the model loaded in memory after the first request (cold start: 40–60s, warm requests: 3–8s)
-5. The normalized plate is validated against MongoDB before access is granted
-
----
-
-## 🏗️ Architecture
+## Architecture
 
 ![System architecture](./screenshots/architecture-diagram.png)
 
-![Entry system prototype](./screenshots/entry-prototype.jpg)
-![Exit system prototype](./screenshots/exit-prototype.jpg)
+**Entry:** the Raspberry Pi reads the badge, waits for the car, takes a photo and sends both to the server. The server reads the plate, checks it against the database and returns the decision.
 
-## 🛠️ Tech Stack
+**Exit:** the Arduino reads the badge and asks the server through the bridge. If there is no answer within 5 seconds, the barrier stays closed.
 
-**Hardware:** Raspberry Pi 4 · Arduino Uno · RFID RC522 · Pi Camera v2 · HC-SR04 · Servo SG90/MG996R · LCD 16x2 I2C · MQ-2 gas sensor
+| Entry prototype | Exit prototype |
+|---|---|
+| ![Entry prototype](./screenshots/entry-prototype.jpg) | ![Exit prototype](./screenshots/exit-prototype.jpg) |
 
-**Software:** Python · Flask · MongoDB + PyMongo · Flask-Login · YOLOv12 (ONNX) · EasyOCR · OpenCV · Arduino C++ · SMTP (Gmail)
+## License plate recognition
 
----
+Recognition runs on the PC in two stages, so that text is read only inside the detected plate:
 
-## 📁 Repo Structure
+1. **Detection:** YOLOv12 (ONNX, confidence threshold 0.5) locates and crops the plate.
+2. **Reading:** EasyOCR reads the cropped region on the CPU.
+3. **Post-processing:** a scoring heuristic handles multi-line plates, and IoU-based deduplication removes overlapping detections.
+4. **Validation:** the normalized plate is checked against the user's registered vehicles.
+
+The model is loaded once and kept in memory. The first request takes 40 to 60 s, later requests 3 to 8 s.
+
+![Detection example](./screenshots/ocr-detection-test.jpg)
+![Tests on several plate formats](./screenshots/ocr-formats-test.jpg)
+
+## Test results
+
+Functional tests on the prototype:
+
+| Scenario | Outcome |
+|---|---|
+| Active user with a registered plate | Access granted |
+| Active user with a plate not linked to them | Refused |
+| Inactive user | Refused |
+| Unknown badge | Refused |
+| Exit with an active badge | Barrier opens |
+| Clear plate, normal lighting | Read and matched |
+| Slightly angled plate | Matched after text normalization |
+| Plate with reflections | Partially read |
+| Dense smoke | Barrier opens, buzzer sounds, email and dashboard alert |
+
+These are scenario tests, not a measurement of recognition accuracy on a dataset.
+
+## Dashboard
+
+Screenshots of the application running with fictional sample data.
+
+![Dashboard](./screenshots/dashboard-main.png)
+![Access log](./screenshots/dashboard-access-log.png)
+![Alerts](./screenshots/dashboard-alerts.png)
+![Users](./screenshots/dashboard-users.png)
+
+<img src="./screenshots/fire-alert-email.png" alt="Alert email" width="360">
+
+## Hardware
+
+Raspberry Pi 4, Pi Camera v2, Arduino Uno, RC522 RFID reader, HC-SR04 distance sensor, SG90 / MG996R servo, 16x2 I2C LCD, MQ-2 gas sensor, buzzer and LED.
+
+## Software
+
+Python, Flask, Flask-Login, MongoDB (PyMongo), YOLOv12 (ONNX), EasyOCR, OpenCV, Arduino C++, SMTP.
+
+## Repository structure
+
+```text
+backend/     Flask application (routes, templates) and plate recognition (ocr/)
+iot/         Raspberry Pi entry code, Arduino exit firmware, serial bridge
+database/    MongoDB collections
+docs/        Remote plate recognition guide
+screenshots/ Images used in this README
 ```
-smart-parking/
-├── backend/          # Flask app — routes, models, OCR engine
-│   ├── app/
-│   └── ocr/           # PlateReader (YOLOv12 + EasyOCR + model.onnx)
-├── iot/
-│   ├── arduino/       # Exit system firmware (C++)
-│   └── raspberry/     # Entry system (Python, GPIO, camera, RFID)
-└── database/          # MongoDB collection reference
-```
 
-## 🚀 Setup
+## Setup
 
-**Backend (PC server):**
+You need Python and a running MongoDB server.
+
+**1. Server**
+
 ```bash
 cd backend
-pip install -r requirements.txt
-cp .env.example .env      # fill in MONGO_URI, SECRET_KEY, ADMIN_PASSWORD
+pip install -r requirements.txt -r requirements-ocr-pc.txt
+cp .env.example .env    # set SECRET_KEY, MONGO_URI and ADMIN_PASSWORD (required to sign in)
 python run.py
 ```
 
-**Raspberry Pi (entry system):**
+**2. Exit system**
+
+Upload `iot/arduino/system_sortie.cpp` with the Arduino IDE. Set `SERIAL_PORT`, `EMAIL_SENDER` and `EMAIL_PASSWORD` in `backend/.env`, then start it from the `backend` folder in a second terminal:
+
+```bash
+python ../iot/serial_handler.py
+```
+
+**3. Entry system (on the Raspberry Pi)**
+
+Set the server address in `rpi_config.json`, then:
+
 ```bash
 cd iot/raspberry/entry_remote
+sudo apt install -y python3-picamera2
 pip install -r requirements-rpi.txt
 python rpi_entry_system.py
 ```
 
-**Arduino (exit system):** flash `iot/arduino/system_sortie.cpp` via Arduino IDE, then run the serial bridge on the PC:
-```bash
-python iot/serial_handler.py
-```
+## Limitations
 
----
+This is a prototype, not ready for real deployment:
 
-## 📊 Results
-![Admin dashboard](./screenshots/dashboard-main.png)
-![Live access log](./screenshots/dashboard-access-log.png)
-![Fire alerts interface](./screenshots/dashboard-alerts.png)
-![Fire alert email notification](./screenshots/fire-alert-email.png)
+- The device API routes have no authentication and use plain HTTP.
+- The admin password is compared in plain text.
+- The plate detector was trained on European plates and may be less accurate on Algerian ones.
+- Plate recognition was tested on a few cases, without a measured accuracy.
+- The system handles one car at a time at each barrier.
 
-| Metric | Value |
-|---|---|
-| YOLOv12 detection confidence | ~99% (well-lit, frontal plate) |
-| OCR read accuracy | High under normal lighting |
-| Cold start latency (first request) | 40–60s |
-| Warm request latency | 3–8s |
+## Future work
 
-Full RFID and OCR test scenarios (valid client, inactive client, unknown badge, oblique/reflective plates) passed as expected — see the project report for the full test matrix.
+- API keys, HTTPS and password hashing
+- A detector trained on Algerian and Maghreb plates
+- ESP32 in place of the Arduino and serial bridge
+- Mobile application for users to see their access history
+- Containerized deployment for several cameras
 
----
+## Team
 
+Fadla Rekia, Esma Bouhouche, Amro Dennai, Lilya Bensaha
 
-## 🔭 Roadmap
-
-- [ ] API authentication (keys) + HTTPS/TLS + bcrypt password hashing
-- [ ] Replace Arduino + serial bridge with ESP32 (WiFi-native)
-- [ ] Mobile app for clients to view their own access history
-- [ ] Dockerized cloud deployment for multi-camera, higher-traffic parking lots
-
----
-
-## 👥 Team
-
-Built as a 2CS project at **ESI-SBA**, supervised by **Mr. Abdellatif Rahmoun**.
-
-Team: Fadla Roukaia · Esma Bouhouche · Amro Dennai · Lilya Bensaha
-
----
-
+Supervised by Mr. Abdellatif Rahmoun, ESI-SBA.

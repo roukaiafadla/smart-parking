@@ -1,4 +1,5 @@
 import os
+import secrets
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -8,10 +9,10 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OCR_PROJECT_DIR = PROJECT_ROOT / "backend" / "ocr"
 
 class Config:
-    SECRET_KEY      = os.getenv("SECRET_KEY", "dev-secret")
+    SECRET_KEY      = os.getenv("SECRET_KEY") or secrets.token_hex(32)
     MONGO_URI       = os.getenv("MONGO_URI", "mongodb://localhost:27017/smart_parking")
     ADMIN_USERNAME  = os.getenv("ADMIN_USERNAME", "admin")
-    ADMIN_PASSWORD  = os.getenv("ADMIN_PASSWORD", "admin123")
+    ADMIN_PASSWORD  = os.getenv("ADMIN_PASSWORD")  # no default: must be set in .env
     OCR_PROJECT_DIR = os.getenv(
         "OCR_PROJECT_DIR",
         str(DEFAULT_OCR_PROJECT_DIR),

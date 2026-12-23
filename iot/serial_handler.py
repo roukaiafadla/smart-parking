@@ -8,17 +8,20 @@ from pymongo import MongoClient
 from datetime import datetime
 from queue import Queue
 import os
+from dotenv import load_dotenv
 # ================= CONFIG =================
-SERIAL_PORT = "COM3"
+load_dotenv()  # reads .env from the folder the bridge is started in (backend/)
+
+SERIAL_PORT = os.getenv("SERIAL_PORT", "COM3")
 BAUD_RATE   = 9600
 FLASK_URL   = "http://127.0.0.1:5000/access/api/access"
 ALERT_SSE_URL = "http://127.0.0.1:5000/alertes/api/push"
 
-MONGO_URI = "mongodb://localhost:27017"
+MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
 DB_NAME   = "smart_parking"
 
-EMAIL_EXPEDITEUR = "smartparkingesi@gmail.com"
-EMAIL_MOT_PASSE  = "dfrh hiye ljeg igel"
+EMAIL_EXPEDITEUR = os.getenv("EMAIL_SENDER", "")
+EMAIL_MOT_PASSE  = os.getenv("EMAIL_PASSWORD", "")
 SMTP_HOST        = "smtp.gmail.com"
 SMTP_PORT        = 587
 
@@ -35,6 +38,9 @@ def get_db():
 
 # ================= EMAIL =================
 def envoyer_email_alerte(users, niveau):
+    if not (EMAIL_EXPEDITEUR and EMAIL_MOT_PASSE):
+        print("[EMAIL] EMAIL_SENDER / EMAIL_PASSWORD not set, no email sent")
+        return
     for u in users:
         try:
             msg = MIMEText(

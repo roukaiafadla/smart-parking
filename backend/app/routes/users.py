@@ -27,20 +27,20 @@ def create():
         matricule     = normalize_matricule(request.form.get('matricule', ''))
 
         if not all([nom, prenom, email, num_telephone, id_tag, etat]):
-            flash('Tous les champs sont obligatoires.', 'error')
+            flash('All fields are required.', 'error')
             return render_template('user_form.html', action='create', data=request.form)
 
         if db.users.find_one({'email': email}):
-            flash('Cet email existe déjà.', 'error')
+            flash('This email already exists.', 'error')
             return render_template('user_form.html', action='create', data=request.form)
 
         if db.users.find_one({'id_tag': id_tag}):
-            flash('Ce tag RFID est déjà assigné.', 'error')
+            flash('This tag is already assigned.', 'error')
             return render_template('user_form.html', action='create', data=request.form)
 
         # Vérifier unicité matricule dans vehicules (si fourni)
         if matricule and db.vehicules.find_one({'matricule': matricule}):
-            flash('Ce matricule est déjà enregistré.', 'error')
+            flash('This plate is already registered.', 'error')
             return render_template('user_form.html', action='create', data=request.form)
 
         # Créer le client — sans matricule dans users
@@ -71,7 +71,7 @@ def create():
                 'couleur': '',
             })
 
-        flash('Client créé avec succès.', 'success')
+        flash('User created.', 'success')
         return redirect(url_for('users.index'))
 
     return render_template('user_form.html', action='create', data={})
@@ -82,7 +82,7 @@ def create():
 def edit(id):
     user = db.users.find_one({'_id': ObjectId(id)})
     if not user:
-        flash('Client introuvable.', 'error')
+        flash('User not found.', 'error')
         return redirect(url_for('users.index'))
 
     # Récupérer le premier véhicule du client pour pré-remplir
@@ -98,17 +98,17 @@ def edit(id):
         matricule     = normalize_matricule(request.form.get('matricule', ''))
 
         if not all([nom, prenom, email, num_telephone, id_tag, etat]):
-            flash('Tous les champs sont obligatoires.', 'error')
+            flash('All fields are required.', 'error')
             return render_template('user_form.html', action='edit', data=request.form, user=user, vehicule=vehicule)
 
         existing_email = db.users.find_one({'email': email, '_id': {'$ne': ObjectId(id)}})
         if existing_email:
-            flash('Cet email est déjà utilisé par un autre client.', 'error')
+            flash('This email belongs to another user.', 'error')
             return render_template('user_form.html', action='edit', data=request.form, user=user, vehicule=vehicule)
 
         existing_tag = db.users.find_one({'id_tag': id_tag, '_id': {'$ne': ObjectId(id)}})
         if existing_tag:
-            flash('Ce tag RFID est déjà assigné à un autre client.', 'error')
+            flash('This tag belongs to another user.', 'error')
             return render_template('user_form.html', action='edit', data=request.form, user=user, vehicule=vehicule)
 
         # Vérifier unicité matricule dans vehicules (exclure celui du client actuel)
@@ -118,7 +118,7 @@ def edit(id):
                 'user_id': {'$ne': ObjectId(id)}
             })
             if existing_matricule:
-                flash('Ce matricule est déjà utilisé par un autre client.', 'error')
+                flash('This plate belongs to another user.', 'error')
                 return render_template('user_form.html', action='edit', data=request.form, user=user, vehicule=vehicule)
 
         # Mettre à jour le client
@@ -157,7 +157,7 @@ def edit(id):
                     'couleur': '',
                 })
 
-        flash('Client modifié avec succès.', 'success')
+        flash('User updated.', 'success')
         return redirect(url_for('users.index'))
 
     return render_template('user_form.html', action='edit', data=user, user=user, vehicule=vehicule)
@@ -168,7 +168,7 @@ def edit(id):
 def delete(id):
     user = db.users.find_one({'_id': ObjectId(id)})
     if not user:
-        flash('Client introuvable.', 'error')
+        flash('User not found.', 'error')
         return redirect(url_for('users.index'))
 
     # Supprimer tag, tous les véhicules, et le client
@@ -176,5 +176,5 @@ def delete(id):
     db.vehicules.delete_many({'user_id': ObjectId(id)})
     db.users.delete_one({'_id': ObjectId(id)})
 
-    flash('Client, tag et véhicules associés supprimés.', 'success')
+    flash('User, tag and vehicles deleted.', 'success')
     return redirect(url_for('users.index'))

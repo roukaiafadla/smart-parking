@@ -14,7 +14,7 @@ def index():
     for t in tags:
         if t.get('user_id'):
             user = db.users.find_one({'_id': ObjectId(t['user_id'])})
-            t['owner'] = f"{user['prenom']} {user['nom']}" if user else 'Inconnu'
+            t['owner'] = f"{user['prenom']} {user['nom']}" if user else 'Unknown'
         else:
             t['owner'] = '—'
     return render_template('tags.html', tags=tags)
@@ -30,16 +30,16 @@ def create():
         etat    = request.form.get('etat', 'actif')
 
         if not id_tag:
-            flash('L\'identifiant du tag est obligatoire.', 'error')
+            flash('The tag ID is required.', 'error')
             return render_template('tag_form.html', action='create', data=request.form, users=users)
 
         if db.tags.find_one({'id_tag': id_tag}):
-            flash('Ce tag existe déjà.', 'error')
+            flash('This tag already exists.', 'error')
             return render_template('tag_form.html', action='create', data=request.form, users=users)
 
         # Vérifier que ce user n'a pas déjà un tag
         if user_id and db.tags.find_one({'user_id': ObjectId(user_id)}):
-            flash('Ce client a déjà un tag RFID assigné.', 'error')
+            flash('This user already has a tag.', 'error')
             return render_template('tag_form.html', action='create', data=request.form, users=users)
 
         db.tags.insert_one({
@@ -55,7 +55,7 @@ def create():
                 {'$set': {'id_tag': id_tag, 'etat': etat}}
             )
 
-        flash('Tag RFID créé avec succès.', 'success')
+        flash('Tag created.', 'success')
         return redirect(url_for('tags.index'))
 
     return render_template('tag_form.html', action='create', data={}, users=users)
@@ -66,7 +66,7 @@ def create():
 def edit(id):
     tag = db.tags.find_one({'_id': ObjectId(id)})
     if not tag:
-        flash('Tag introuvable.', 'error')
+        flash('Tag not found.', 'error')
         return redirect(url_for('tags.index'))
 
     users = list(db.users.find({'etat': 'actif'}))
@@ -77,12 +77,12 @@ def edit(id):
         etat    = request.form.get('etat', 'actif')
 
         if not id_tag:
-            flash('L\'identifiant du tag est obligatoire.', 'error')
+            flash('The tag ID is required.', 'error')
             return render_template('tag_form.html', action='edit', data=request.form, tag=tag, users=users)
 
         existing = db.tags.find_one({'id_tag': id_tag, '_id': {'$ne': ObjectId(id)}})
         if existing:
-            flash('Ce tag est déjà utilisé.', 'error')
+            flash('This tag is already used.', 'error')
             return render_template('tag_form.html', action='edit', data=request.form, tag=tag, users=users)
 
         # Vérifier qu'un autre user n'a pas déjà un tag (exclure le tag actuel)
@@ -92,7 +92,7 @@ def edit(id):
                 '_id': {'$ne': ObjectId(id)}
             })
             if existing_user_tag:
-                flash('Ce client a déjà un tag RFID assigné.', 'error')
+                flash('This user already has a tag.', 'error')
                 return render_template('tag_form.html', action='edit', data=request.form, tag=tag, users=users)
 
         old_user_id = tag.get('user_id')
@@ -120,7 +120,7 @@ def edit(id):
                 {'$set': {'id_tag': id_tag, 'etat': etat}}
             )
 
-        flash('Tag modifié avec succès.', 'success')
+        flash('Tag updated.', 'success')
         return redirect(url_for('tags.index'))
 
     return render_template('tag_form.html', action='edit', data=tag, tag=tag, users=users)
@@ -131,7 +131,7 @@ def edit(id):
 def delete(id):
     tag = db.tags.find_one({'_id': ObjectId(id)})
     if not tag:
-        flash('Tag introuvable.', 'error')
+        flash('Tag not found.', 'error')
         return redirect(url_for('tags.index'))
 
     # Sync — vider id_tag dans users
@@ -142,5 +142,5 @@ def delete(id):
         )
 
     db.tags.delete_one({'_id': ObjectId(id)})
-    flash('Tag supprimé.', 'success')
+    flash('Tag deleted.', 'success')
     return redirect(url_for('tags.index'))

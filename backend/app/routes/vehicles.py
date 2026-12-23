@@ -14,7 +14,7 @@ def index():
     for v in vehicles:
         if v.get('user_id'):
             user = db.users.find_one({'_id': ObjectId(v['user_id'])})
-            v['owner'] = f"{user['prenom']} {user['nom']}" if user else 'Inconnu'
+            v['owner'] = f"{user['prenom']} {user['nom']}" if user else 'Unknown'
         else:
             v['owner'] = '—'
     return render_template('vehicles.html', vehicles=vehicles)
@@ -32,16 +32,16 @@ def create():
         couleur   = request.form.get('couleur', '').strip()
 
         if not matricule:
-            flash('Le matricule est obligatoire.', 'error')
+            flash('The plate is required.', 'error')
             return render_template('vehicle_form.html', action='create', data=request.form, users=users)
 
         if db.vehicules.find_one({'matricule': matricule}):
-            flash('Ce matricule existe déjà.', 'error')
+            flash('This plate already exists.', 'error')
             return render_template('vehicle_form.html', action='create', data=request.form, users=users)
 
         # Vérifier que le user_id est valide
         if user_id and not db.users.find_one({'_id': ObjectId(user_id)}):
-            flash('Client introuvable.', 'error')
+            flash('User not found.', 'error')
             return render_template('vehicle_form.html', action='create', data=request.form, users=users)
 
         db.vehicules.insert_one({
@@ -51,7 +51,7 @@ def create():
             'modele':    modele,
             'couleur':   couleur,
         })
-        flash('Véhicule ajouté avec succès.', 'success')
+        flash('Vehicle added.', 'success')
         return redirect(url_for('vehicles.index'))
 
     return render_template('vehicle_form.html', action='create', data={}, users=users)
@@ -62,7 +62,7 @@ def create():
 def edit(id):
     vehicle = db.vehicules.find_one({'_id': ObjectId(id)})
     if not vehicle:
-        flash('Véhicule introuvable.', 'error')
+        flash('Vehicle not found.', 'error')
         return redirect(url_for('vehicles.index'))
 
     users = list(db.users.find({'etat': 'actif'}))
@@ -75,12 +75,12 @@ def edit(id):
         couleur   = request.form.get('couleur', '').strip()
 
         if not matricule:
-            flash('Le matricule est obligatoire.', 'error')
+            flash('The plate is required.', 'error')
             return render_template('vehicle_form.html', action='edit', data=request.form, vehicle=vehicle, users=users)
 
         existing = db.vehicules.find_one({'matricule': matricule, '_id': {'$ne': ObjectId(id)}})
         if existing:
-            flash('Ce matricule est déjà utilisé.', 'error')
+            flash('This plate is already used.', 'error')
             return render_template('vehicle_form.html', action='edit', data=request.form, vehicle=vehicle, users=users)
 
         # Mettre à jour le véhicule
@@ -98,7 +98,7 @@ def edit(id):
         # Sync — mettre à jour id_tag du user si le propriétaire a changé
         # (rien à faire ici — le véhicule pointe vers le user, pas l'inverse)
 
-        flash('Véhicule modifié avec succès.', 'success')
+        flash('Vehicle updated.', 'success')
         return redirect(url_for('vehicles.index'))
 
     return render_template('vehicle_form.html', action='edit', data=vehicle, vehicle=vehicle, users=users)
@@ -109,9 +109,9 @@ def edit(id):
 def delete(id):
     vehicle = db.vehicules.find_one({'_id': ObjectId(id)})
     if not vehicle:
-        flash('Véhicule introuvable.', 'error')
+        flash('Vehicle not found.', 'error')
         return redirect(url_for('vehicles.index'))
 
     db.vehicules.delete_one({'_id': ObjectId(id)})
-    flash('Véhicule supprimé.', 'success')
+    flash('Vehicle deleted.', 'success')
     return redirect(url_for('vehicles.index'))

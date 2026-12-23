@@ -6,3 +6,9 @@ __pycache__/
 venv/
 *.egg-info/
 backend/uploads/
+
+.venv/
+barrier_command.txt
+logs/
+captures/
+outputs/

@@ -27,7 +27,7 @@ def login():
             login_user(admin)
             return redirect(url_for('dashboard.index'))
 
-        flash('Identifiants incorrects.', 'error')
+        flash('Wrong username or password.', 'error')
 
     return render_template('login.html')
 

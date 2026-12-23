@@ -84,6 +84,9 @@ def stream():
 @alertes_bp.route('/api/push', methods=['POST'])
 def api_push():
     """Reçoit les événements depuis handler.py et les diffuse aux clients SSE."""
+    # Only the serial bridge, running on this PC, may push events
+    if request.remote_addr not in ("127.0.0.1", "::1"):
+        return {'ok': False}, 403
     data = request.get_json(silent=True) or {}
     _broadcast(data)
     return {'ok': True}

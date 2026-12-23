@@ -1,233 +1,92 @@
 {% extends "base.html" %}
-
-{% block title %}Dashboard{% endblock %}
-{% block page_title %}Dashboard{% endblock %}
-{% block breadcrumb %}Vue d'ensemble du système{% endblock %}
-
+{% block title %}Overview{% endblock %}
+{% block page_title %}Overview{% endblock %}
+{% block breadcrumb %}Parking activity and system status{% endblock %}
 {% block content %}
+{% if active_alerts %}
+<a class="alert-banner" href="{{ url_for('alertes.index') }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a7 7 0 0 0 7-7c0-5-5-7-4-13-4 2-6 6-5 9-1 0-2-1-2-3-2 2-3 4-3 7a7 7 0 0 0 7 7z"/></svg>{{ active_alerts }} active fire alert(s). Open the alerts page.</a>
+{% endif %}
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-card-header"><span class="stat-label">Entries today</span><span class="stat-icon stat-icon--green"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></span></div>
+        <div class="stat-value">{{ stats.entries_today }}</div>
+        <div class="stat-sub">Granted at the entry gate</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-header"><span class="stat-label">Refused today</span><span class="stat-icon stat-icon--red"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a7 7 0 0 0 7-7c0-5-5-7-4-13-4 2-6 6-5 9-1 0-2-1-2-3-2 2-3 4-3 7a7 7 0 0 0 7 7z"/></svg></span></div>
+        <div class="stat-value">{{ stats.refused_today }}</div>
+        <div class="stat-sub">At the entry or exit gate</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-header"><span class="stat-label">Active users</span><span class="stat-icon stat-icon--blue"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/></svg></span></div>
+        <div class="stat-value">{{ stats.active_users }}</div>
+        <div class="stat-sub">{{ stats.total_users }} registered</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-header"><span class="stat-label">Vehicles</span><span class="stat-icon stat-icon--orange"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17H3v-5l2-5h14l2 5v5h-2M9 17h6M3 12h18"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg></span></div>
+        <div class="stat-value">{{ stats.total_vehicles }}</div>
+        <div class="stat-sub">Registered plates</div>
+    </div>
+</div>
+<div class="panels-grid">
+    <div class="panel">
+        <div class="panel-header">
+            <div><h2 class="panel-title">Recent activity</h2><p class="panel-sub">Latest badge and plate checks</p></div>
+            <a href="{{ url_for('access_api.index') }}" class="panel-action">View full log</a>
+        </div>
+        <div class="table-wrap"><table class="data-table compact">
+            <thead><tr><th>Time</th><th>User</th><th>Plate</th><th>Gate</th><th>Decision</th></tr></thead>
+            <tbody>
+            {% for log in recent_logs %}
+                <tr>
+                    <td class="mono muted">{{ log.timestamp.strftime('%H:%M') }}</td>
+                    <td>{{ 'Unknown' if (not log.nom or log.nom == 'Inconnu') else log.nom }}</td>
+                    <td>{% if log.matricule %}<span class="plate">{{ log.matricule }}</span>{% else %}<span class="muted">-</span>{% endif %}</td>
+                    <td>{{ 'Exit' if log.type == 'sortie' else 'Entry' }}</td>
+                    <td><span class="badge {{ 'badge-success' if log.statut == 'autorisé' else 'badge-danger' }}">{{ 'Granted' if log.statut == 'autorisé' else 'Denied' }}</span></td>
+                </tr>
+            {% else %}
+                <tr><td colspan="5" class="empty-row">No access recorded yet</td></tr>
+            {% endfor %}
+            </tbody>
+        </table></div>
+    </div>
+    <div class="right-col">
+        <div class="panel pad">
+            <h2 class="panel-title">Exit barrier</h2>
+            <p class="panel-sub">Manual opening, sent through the serial bridge</p>
+            <button type="button" class="btn btn-primary btn-block" onclick="openBarrier()">Open barrier</button>
+            <p id="barrier-msg" class="panel-sub" role="status"></p>
+        </div>
+        <div class="panel pad">
+            <h2 class="panel-title">RFID tags</h2>
+            <p class="panel-sub">{{ stats.total_tags }} registered</p>
+            <div class="meter">
+                {% if stats.total_tags %}
+                <span style="flex:{{ stats.active_tags }};background:var(--accent-green)"></span>
+                <span style="flex:{{ stats.inactive_tags }};background:var(--accent-orange)"></span>
+                {% endif %}
+            </div>
+            <div class="legend">
+                <span><i style="background:var(--accent-green)"></i>Active <b>{{ stats.active_tags }}</b></span>
+                <span><i style="background:var(--accent-orange)"></i>Lost or disabled <b>{{ stats.inactive_tags }}</b></span>
+            </div>
+        </div>
+        <div class="panel pad quick">
+            <h2 class="panel-title">Add new</h2>
+            <a href="{{ url_for('users.create') }}" class="btn btn-secondary">User</a>
+            <a href="{{ url_for('vehicles.create') }}" class="btn btn-secondary">Vehicle</a>
+            <a href="{{ url_for('tags.create') }}" class="btn btn-secondary">RFID tag</a>
+        </div>
+    </div>
+</div>
 <script>
-function ouvrirBarriere() {
-    fetch("{{ url_for('access_api.open_barrier') }}", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"}
-    })
-    .then(r => r.json())
-    .then(data => {
-        const msg = document.getElementById("barrier-msg");
-        msg.style.display = "block";
-        msg.style.color = data.status === "ok" ? "#3ecf8e" : "#f97316";
-        msg.textContent = data.message;
-        setTimeout(() => msg.style.display = "none", 3000);
-    })
-    .catch(() => {
-        const msg = document.getElementById("barrier-msg");
-        msg.style.display = "block";
-        msg.style.color = "#ef4444";
-        msg.textContent = "Erreur de connexion";
-        setTimeout(() => msg.style.display = "none", 3000);
-    });
+function openBarrier() {
+    const msg = () => document.getElementById('barrier-msg');
+    fetch("{{ url_for('access_api.open_barrier') }}", {method: "POST"})
+        .then(r => r.json())
+        .then(d => { msg().textContent = d.status === 'ok' ? 'Command sent' : d.message; })
+        .catch(() => { msg().textContent = 'Connection error'; });
 }
 </script>
-<!-- STATS GRID -->
-<div class="stats-grid">
-
-    <div class="stat-card stat-card--blue animate-in" style="--delay: 0ms">
-        <div class="stat-card-header">
-            <span class="stat-label">Clients actifs</span>
-            <div class="stat-icon stat-icon--blue">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                    <circle cx="9" cy="7" r="4"/>
-                    <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
-                </svg>
-            </div>
-        </div>
-        <div class="stat-value" data-target="{{ stats.total_users }}">0</div>
-        <div class="stat-footer">
-            <span class="stat-change positive">+{{ stats.new_users_this_month }} ce mois</span>
-        </div>
-    </div>
-
-    <div class="stat-card stat-card--green animate-in" style="--delay: 80ms">
-        <div class="stat-card-header">
-            <span class="stat-label">Tags RFID actifs</span>
-            <div class="stat-icon stat-icon--green">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
-                    <line x1="7" y1="7" x2="7.01" y2="7"/>
-                </svg>
-            </div>
-        </div>
-        <div class="stat-value" data-target="{{ stats.active_tags }}">0</div>
-        <div class="stat-footer">
-            <span class="stat-sub">{{ stats.total_tags }} tags au total</span>
-        </div>
-    </div>
-
-    <div class="stat-card stat-card--orange animate-in" style="--delay: 160ms">
-        <div class="stat-card-header">
-            <span class="stat-label">Véhicules enregistrés</span>
-            <div class="stat-icon stat-icon--orange">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="1" y="3" width="15" height="13" rx="2"/>
-                    <path d="M16 8h4l3 3v5h-7V8z"/>
-                    <circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>
-                </svg>
-            </div>
-        </div>
-        <div class="stat-value" data-target="{{ stats.total_vehicles }}">0</div>
-        <div class="stat-footer">
-            <span class="stat-sub">base de données</span>
-        </div>
-    </div>
-
-    <div class="stat-card stat-card--red animate-in" style="--delay: 240ms">
-        <div class="stat-card-header">
-            <span class="stat-label">Tags inactifs / perdus</span>
-            <div class="stat-icon stat-icon--red">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <circle cx="12" cy="12" r="10"/>
-                    <line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-                </svg>
-            </div>
-        </div>
-        <div class="stat-value" data-target="{{ stats.inactive_tags }}">0</div>
-        <div class="stat-footer">
-            <span class="stat-change negative">nécessitent attention</span>
-        </div>
-    </div>
-
-</div>
-
-<!-- MAIN PANELS -->
-<div class="panels-grid">
-
-    <!-- RECENT USERS TABLE -->
-    <div class="panel animate-in" style="--delay: 300ms">
-        <div class="panel-header">
-            <div>
-                <h2 class="panel-title">Clients récents</h2>
-                <p class="panel-sub">Les {{ recent_users|length }} derniers inscrits</p>
-            </div>
-            <a href="{{ url_for('users.index') }}" class="panel-action">Voir tout →</a>
-        </div>
-        <div class="table-wrap">
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th>Nom complet</th>
-                        <th>Email</th>
-                        <th>Tag RFID</th>
-                        <th>Statut</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for user in recent_users %}
-                    <tr>
-                        <td>
-                            <div class="user-cell">
-                                <div class="user-avatar-sm">{{ user.prenom[0] }}{{ user.nom[0] }}</div>
-                                <span>{{ user.prenom }} {{ user.nom }}</span>
-                            </div>
-                        </td>
-                        <td class="text-muted">{{ user.email }}</td>
-                        <td><code class="tag-code">{{ user.id_tag }}</code></td>
-                        <td>
-                            <span class="badge {% if user.etat == 'actif' %}badge-success{% else %}badge-danger{% endif %}">
-                                {{ user.etat }}
-                            </span>
-                        </td>
-                    </tr>
-                    {% else %}
-                    <tr><td colspan="4" class="empty-row">Aucun client enregistré</td></tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    <!-- RIGHT COLUMN -->
-    <div class="right-col">
-
-        <!-- TAG STATUS DONUT -->
-         <!-- BARRIER CONTROL -->
-<button onclick="ouvrirBarriere()" class="quick-btn" style="background:#f97316;color:white;border:none;cursor:pointer;width:100%;text-align:left;display:flex;align-items:center;gap:8px;padding:0.75rem 1rem;border-radius:8px;font-size:0.875rem;">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-        <path d="M5 12h14M12 5l7 7-7 7"/>
-    </svg>
-    Ouvrir la barrière
-</button>
-
-<div id="barrier-msg" style="font-size:0.8rem;margin-top:4px;display:none;"></div>
-
-
-        <div class="panel animate-in" style="--delay: 380ms">
-            <div class="panel-header">
-                <h2 class="panel-title">État des Tags</h2>
-            </div>
-            <div class="donut-wrap">
-                <svg class="donut-chart" viewBox="0 0 100 100" width="140" height="140">
-                    <!-- Background circle -->
-                    <circle cx="50" cy="50" r="38" fill="none" stroke="#1e2538" stroke-width="14"/>
-                    <!-- Active segment -->
-                    <circle cx="50" cy="50" r="38" fill="none" stroke="#3ecf8e" stroke-width="14"
-                        stroke-dasharray="{{ donut.active_dash }} {{ donut.rest_dash }}"
-                        stroke-dashoffset="25"
-                        stroke-linecap="round"
-                        style="transition: stroke-dasharray 1s ease"/>
-                    <!-- Inactive segment -->
-                    <circle cx="50" cy="50" r="38" fill="none" stroke="#f97316" stroke-width="14"
-                        stroke-dasharray="{{ donut.inactive_dash }} {{ donut.rest_dash2 }}"
-                        stroke-dashoffset="{{ donut.inactive_offset }}"
-                        stroke-linecap="round"/>
-                    <text x="50" y="46" text-anchor="middle" class="donut-num">{{ stats.total_tags }}</text>
-                    <text x="50" y="57" text-anchor="middle" class="donut-label-center">tags</text>
-                </svg>
-                <div class="donut-legend">
-                    <div class="legend-item">
-                        <span class="legend-dot" style="background:#3ecf8e"></span>
-                        <span>Actifs — {{ stats.active_tags }}</span>
-                    </div>
-                    <div class="legend-item">
-                        <span class="legend-dot" style="background:#f97316"></span>
-                        <span>Inactifs — {{ stats.inactive_tags }}</span>
-                    </div>
-                    <div class="legend-item">
-                        <span class="legend-dot" style="background:#334155"></span>
-                        <span>Non affectés — {{ stats.unassigned_tags }}</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- QUICK ACTIONS -->
-        <div class="panel animate-in" style="--delay: 460ms">
-            <div class="panel-header">
-                <h2 class="panel-title">Actions rapides</h2>
-            </div>
-            <div class="quick-actions">
-                <a href="{{ url_for('users.create') }}" class="quick-btn quick-btn--primary">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-                    </svg>
-                    Nouveau client
-                </a>
-                <a href="{{ url_for('vehicles.create') }}" class="quick-btn">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-                    </svg>
-                    Nouveau véhicule
-                </a>
-                <a href="{{ url_for('tags.create') }}" class="quick-btn">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-                    </svg>
-                    Nouveau tag RFID
-                </a>
-            </div>
-        </div>
-
-    </div>
-</div>
-
 {% endblock %}

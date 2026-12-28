@@ -118,15 +118,6 @@ pip install -r requirements-rpi.txt
 python rpi_entry_system.py
 ```
 
-## Limitations
-
-This is a prototype, not ready for real deployment:
-
-- The device API routes have no authentication and use plain HTTP.
-- The admin password is compared in plain text.
-- The plate detector was trained on European plates and may be less accurate on Algerian ones.
-- Plate recognition was tested on a few cases, without a measured accuracy.
-- The system handles one car at a time at each barrier.
 
 
 ## Team
